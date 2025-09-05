@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FreelancerCalc.com – Smart Rate Calculator</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #222;
+      --accent: #4f46e5;
+      --accent-light: #eef2ff;
+    }
+
+    [data-theme="dark"] {
+      --bg: #1e1e1e;
+      --card: #2c2c2c;
+      --text: #f4f4f4;
+      --accent: #6366f1;
+      --accent-light: #3b3b59;
+    }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 2rem;
+      transition: all 0.3s;
+      position: relative;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 700px;
+      margin: auto;
+      background: var(--card);
+      padding: 2rem;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 2rem;
+      color: var(--accent);
+    }
+
+    label {
+      font-weight: 600;
+      margin-top: 1rem;
+      display: block;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 0.6rem;
+      margin-top: 0.5rem;
+      margin-bottom: 1rem;
+      font-size: 1rem;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      background: #fff;
+    }
+
+    .result-box {
+      background: var(--accent-light);
+      padding: 1rem;
+      border-radius: 6px;
+      margin-top: 1.5rem;
+    }
+
+    .result-box h2 {
+      margin-top: 0;
+      font-size: 1.2rem;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 0.9rem;
+      margin-top: 2rem;
+      color: #888;
+    }
+
+    /* Hamburger Button */
+    .hamburger {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      width: 30px;
+      height: 22px;
+      cursor: pointer;
+      z-index: 1001;
+    }
+
+    .hamburger div {
+      height: 4px;
+      background: var(--accent);
+      margin: 5px 0;
+      border-radius: 2px;
+      transition: all 0.3s ease;
+    }
+
+    .menu {
+      position: fixed;
+      top: 60px;
+      left: 20px;
+      background: var(--card);
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      padding: 1rem;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 1000;
+      width: 220px;
+    }
+
+    .menu button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 0.6rem;
+      font-size: 0.95rem;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .menu .info {
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    /* Progress Report styles */
+    #progressReportView {
+      max-width: 700px;
+      margin: auto;
+      background: var(--card);
+      padding: 2rem;
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      display: none;
+      min-height: 300px;
+      position: relative;
+    }
+
+    #progressReportView h2 {
+      margin-top: 0;
+      color: var(--accent);
+      text-align: center;
+    }
+
+    #progressReportList {
+      margin-top: 1rem;
+      max-height: 400px;
+      overflow-y: auto;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 1rem;
+      background: var(--accent-light);
+    }
+
+    .progress-item {
+      background: white;
+      border-radius: 6px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+      font-size: 0.9rem;
+    }
+
+    .progress-item strong {
+      color: var(--accent);
+    }
+
+    /* Back arrow */
+    #backToCalc {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      cursor: pointer;
+      font-size: 1.5rem;
+      color: var(--accent);
+      user-select: none;
+    }
+
+    #backToCalc:hover {
+      color: var(--accent-light);
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Hamburger -->
+  <div class="hamburger" onclick="toggleMenu()" title="Menu">
+    <div></div>
+    <div></div>
+    <div></div>
+  </div>
+
+  <!-- Dropdown Menu -->
+  <div class="menu" id="menu">
+    <button onclick="saveCurrentProgress()">💾 Save Inputs</button>
+    <div class="info" id="progressText">Progress: 0%</div>
+    <button onclick="estimateTime()">⏱ Time Estimator</button>
+    <button onclick="toggleTheme()">🌓 Toggle Dark Mode</button>
+    <button onclick="showProgressReports()">📋 Progress Reports</button>
+  </div>
+
+  <!-- Main Calculator View -->
+  <div class="container" id="calculatorView">
+    <h1>Freelancer Rate Calculator</h1>
+
+    <label>Monthly Income Goal</label>
+    <input type="number" id="income" placeholder="e.g. 5000">
+
+    <label>Monthly Expenses</label>
+    <input type="number" id="expenses" placeholder="e.g. 1000">
+
+    <label>Billable Hours per Week</label>
+    <input type="number" id="hours" placeholder="e.g. 20">
+
+    <label>Vacation Weeks per Year</label>
+    <input type="number" id="vacation" placeholder="e.g. 4">
+
+    <label>Tax & Fees Percentage (%)</label>
+    <input type="number" id="tax" placeholder="e.g. 25">
+
+    <label>Buffer for Scope Creep (%)</label>
+    <input type="number" id="buffer" placeholder="e.g. 10">
+
+    <label>Currency</label>
+    <select id="currency">
+      <option value="$">$ – USD</option>
+      <option value="€">€ – EUR</option>
+      <option value="£">£ – GBP</option>
+      <option value="₹">₹ – INR</option>
+      <option value="¥">¥ – JPY</option>
+    </select>
+
+    <div class="result-box" id="results">
+      <h2>Your Suggested Rate:</h2>
+      <p>Hourly Rate: <strong>–</strong></p>
+      <p>Weekly Target: <strong>–</strong></p>
+      <p>Annual Goal: <strong>–</strong></p>
+    </div>
+
+    <div class="footer">© FreelancerCalc.com – Build your worth with confidence</div>
+  </div>
+
+  <!-- Progress Report View -->
+  <div id="progressReportView">
+    <div id="backToCalc" title="Back to Calculator" onclick="backToCalculator()">←</div>
+    <h2>Your Saved Progress Reports</h2>
+    <div id="progressReportList">
+      <!-- Filled dynamically -->
+    </div>
+    <div style="text-align:center; margin-top:1rem;">
+      <button onclick="clearProgressReports()" style="background: #e53e3e; color:white; border:none; padding:0.5rem 1rem; border-radius:5px; cursor:pointer;">🗑 Clear All Reports</button>
+    </div>
+  </div>
+
+  <script>
+    const elements = {
+      income: document.getElementById("income"),
+      expenses: document.getElementById("expenses"),
+      hours: document.getElementById("hours"),
+      vacation: document.getElementById("vacation"),
+      tax: document.getElementById("tax"),
+      buffer: document.getElementById("buffer"),
+      currency: document.getElementById("currency"),
+      results: document.getElementById("results"),
+    };
+
+    const inputs = Object.values(elements).filter(el => el.tagName === "INPUT" || el.tagName === "SELECT");
+
+    // Hamburger menu toggle
+    function toggleMenu() {
+      const menu = document.getElementById("menu");
+      menu.style.display = menu.style.display === "flex" ? "none" : "flex";
+    }
+
+    // Calculate and show results
+    function calculate() {
+      const income = parseFloat(elements.income.value) || 0;
+      const expenses = parseFloat(elements.expenses.value) || 0;
+      const hours = parseFloat(elements.hours.value) || 0;
+      const vacation = parseFloat(elements.vacation.value) || 0;
+      const tax = parseFloat(elements.tax.value) || 0;
+      const buffer = parseFloat(elements.buffer.value) || 0;
+      const currency = elements.currency.value;
+
+      const workWeeks = 52 - vacation;
+      const totalAnnualBase = (income + expenses) * 12;
+      const totalAnnualAdjusted = totalAnnualBase * (1 + tax / 100) * (1 + buffer / 100);
+      const totalBillableHours = hours * workWeeks;
+
+      let hourlyRate = 0, weeklyTarget = 0;
+
+      if (totalBillableHours > 0) {
+        hourlyRate = totalAnnualAdjusted / totalBillableHours;
+        weeklyTarget = hourlyRate * hours;
+      }
+
+      elements.results.innerHTML = `
+        <h2>Your Suggested Rate:</h2>
+        <p>Hourly Rate: <strong>${currency}${hourlyRate.toFixed(2)}</strong></p>
+        <p>Weekly Target: <strong>${currency}${weeklyTarget.toFixed(2)}</strong></p>
+        <p>Annual Goal (incl. tax & buffer): <strong>${currency}${totalAnnualAdjusted.toFixed(2)}</strong></p>
+      `;
+
+      updateProgress();
+    }
+
+    // Update progress % in menu
+    function updateProgress() {
+      const filled = inputs.filter(i => i.value.trim() !== "").length;
+      const percent = Math.round((filled / inputs.length) * 100);
+      document.getElementById("progressText").innerText = `Progress: ${percent}%`;
+    }
+
+    // Save current inputs as a progress report in localStorage (append)
+    function saveCurrentProgress() {
+      const now = new Date();
+      const report = {
+        id: now.getTime(),
+        timestamp: now.toISOString(),
+        data: {
+          income: elements.income.value || "",
+          expenses: elements.expenses.value || "",
+          hours: elements.hours.value || "",
+          vacation: elements.vacation.value || "",
+          tax: elements.tax.value || "",
+          buffer: elements.buffer.value || "",
+          currency: elements.currency.value || "",
+          resultsHTML: elements.results.innerHTML
+        }
+      };
+
+      // Get existing reports or empty array
+      let reports = JSON.parse(localStorage.getItem("freelancerCalcReports") || "[]");
+      reports.push(report);
+      localStorage.setItem("freelancerCalcReports", JSON.stringify(reports));
+
+      alert("Progress saved!");
+      toggleMenu(); // close menu on save
+    }
+
+    // Show all progress reports view
+    function showProgressReports() {
+      toggleMenu(); // close menu
+      document.getElementById("calculatorView").style.display = "none";
+      document.getElementById("progressReportView").style.display = "block";
+      renderProgressReports();
+    }
+
+    // Render progress reports list
+    function renderProgressReports() {
+      const container = document.getElementById("progressReportList");
+      container.innerHTML = "";
+
+      let reports = JSON.parse(localStorage.getItem("freelancerCalcReports") || "[]");
+      if (reports.length === 0) {
+        container.innerHTML = "<p>No saved progress reports yet.</p>";
+        return;
+      }
+
+      // Show most recent first
+      reports.reverse().forEach(report => {
+        const date = new Date(report.timestamp);
+        const item = document.createElement("div");
+        item.className = "progress-item";
+        item.innerHTML = `
+          <div><strong>Saved:</strong> ${date.toLocaleString()}</div>
+          <div>
+            <strong>Inputs:</strong><br>
+            Income Goal: ${report.data.income || "–"}<br>
+            Expenses: ${report.data.expenses || "–"}<br>
+            Hours/Week: ${report.data.hours || "–"}<br>
+            Vacation Weeks: ${report.data.vacation || "–"}<br>
+            Tax %: ${report.data.tax || "–"}<br>
+            Buffer %: ${report.data.buffer || "–"}<br>
+            Currency: ${report.data.currency || "–"}
+          </div>
+          <div style="margin-top:0.5rem;">
+            <strong>Results:</strong>
+            ${report.data.resultsHTML || "–"}
+          </div>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    // Back button to main calculator view
+    function backToCalculator() {
+      document.getElementById("progressReportView").style.display = "none";
+      document.getElementById("calculatorView").style.display = "block";
+    }
+
+    // Clear all progress reports
+    function clearProgressReports() {
+      if (confirm("Are you sure you want to clear all saved progress reports? This cannot be undone.")) {
+        localStorage.removeItem("freelancerCalcReports");
+        renderProgressReports();
+      }
+    }
+
+    // Restore saved inputs on page load (single current save)
+    function restoreFromStorage() {
+      const saved = JSON.parse(localStorage.getItem("freelancerCalcData"));
+      if (saved) {
+        Object.keys(saved).forEach(key => {
+          if (elements[key]) elements[key].value = saved[key];
+        });
+      }
+      calculate();
+    }
+
+    // Dark mode toggle with persistence
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute("data-theme");
+      const newTheme = current === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", newTheme);
+      localStorage.setItem("freelancerCalcTheme", newTheme);
+      toggleMenu();
+    }
+
+    // Time Estimator tool prompt
+    function estimateTime() {
+      const hours = parseFloat(elements.hours.value) || 0;
+      if (hours === 0) {
+        alert("Please enter your Billable Hours per Week first.");
+        return;
+      }
+      const input = prompt("How much do you want to earn this month?");
+      if (input) {
+        const target = parseFloat(input);
+        if (isNaN(target) || target <= 0) {
+          alert("Please enter a valid number.");
+          return;
+        }
+        const weeks = 4;
+        const totalHours = hours * weeks;
+        const hourly = target / totalHours;
+        alert(`To earn ${elements.currency.value}${target.toFixed(2)}, you should charge at least ${elements.currency.value}${hourly.toFixed(2)} per hour.`);
+      }
+      toggleMenu();
+    }
+
+    // Save current inputs every change (for single current data)
+    inputs.forEach(input => input.addEventListener("input", () => {
+      calculate();
+      localStorage.setItem("freelancerCalcData", JSON.stringify({
+        income: elements.income.value,
+        expenses: elements.expenses.value,
+        hours: elements.hours.value,
+        vacation: elements.vacation.value,
+        tax: elements.tax.value,
+        buffer: elements.buffer.value,
+        currency: elements.currency.value,
+      }));
+    }));
+
+    // Initialize
+    window.onload = () => {
+      const storedTheme = localStorage.getItem("freelancerCalcTheme") || "light";
+      document.documentElement.setAttribute("data-theme", storedTheme);
+      restoreFromStorage();
+    };
+  </script>
+</body>
+</html>
